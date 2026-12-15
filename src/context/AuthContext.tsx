@@ -324,8 +324,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAuthError('Proses masuk dibatalkan sebelum selesai.');
       } else if (msg.includes('popup-blocked')) {
         setAuthError('Pop-up login diblokir oleh browser. Izinkan pop-up lalu coba lagi.');
+      } else if (msg.includes('unauthorized-domain') || msg.includes('operation-not-supported')) {
+        setAuthError('Login Google memerlukan domain web resmi (buka lewat Chrome). Di aplikasi APK, silakan pilih "Lanjutkan sebagai Tamu".');
       } else {
-        setAuthError('Gagal masuk dengan akun Google. Silakan coba lagi.');
+        setAuthError('Gagal masuk dengan akun Google. Jika membuka lewat APK Android, gunakan Mode Tamu atau login lewat browser Chrome.');
       }
     } finally {
       setIsSigningIn(false);

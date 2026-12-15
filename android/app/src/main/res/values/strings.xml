@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">E-bones</string>
+    <string name="title_activity_main">E-bones</string>
+    <string name="package_name">com.ebones.ipa</string>
+    <string name="custom_url_scheme">com.ebones.ipa</string>
+</resources>

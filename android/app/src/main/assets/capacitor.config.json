@@ -1,0 +1,8 @@
+{
+	"appId": "com.ebones.ipa",
+	"appName": "E-bones",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	}
+}
