@@ -1,0 +1,6 @@
+{
+  "name": "Virtual Lab IPA: Sistem Rangka dan Persendian",
+  "description": "Virtual lab edukasi interaktif IPA Kelas VIII Fase D Kurikulum Merdeka untuk mempelajari sistem rangka, persendian, biomekanika otot siku, dan gangguan gerak.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

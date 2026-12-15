@@ -1,0 +1,339 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && request.auth.token.email == 'yudhaaliefiah@gmail.com';
+    }
+
+    function isTrustedGuru() {
+      return isAdmin() || exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidClassCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 20 && code.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function isValidModuleKey(modKey) {
+      return modKey is string && modKey.size() <= 20 && modKey in ['modul1', 'modul2', 'modul3', 'modul4', 'modul5', 'ujian_akhir'];
+    }
+
+    // --- Entity Validation Blueprints (No existing()/diff() inside) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'accountCategory', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'accountCategory', 'schoolName', 'className', 'joinedClassId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.accountCategory is string && data.accountCategory.size() <= 20 && data.accountCategory in ['guru', 'siswa']
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120))
+        && (!('className' in data) || (data.className is string && data.className.size() <= 40))
+        && (!('joinedClassId' in data) || (data.joinedClassId is string && data.joinedClassId.size() <= 20 && data.joinedClassId.matches('^[A-Z0-9_\\-]*$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClassroom(data, classId) {
+      return data.keys().hasAll(['classCode', 'className', 'teacherId', 'teacherName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['classCode', 'className', 'schoolName', 'teacherId', 'teacherName', 'createdAt', 'updatedAt'])
+        && isValidClassCode(data.classCode) && data.classCode == classId
+        && data.className is string && data.className.size() >= 2 && data.className.size() <= 80
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120))
+        && isValidId(data.teacherId)
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizProgress(data, userId, modKey) {
+      return data.keys().hasAll(['studentId', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId) && data.studentId == userId
+        && isValidModuleKey(data.moduleKey) && data.moduleKey == modKey
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.answeredCount is number && data.answeredCount >= 0 && data.answeredCount <= 100
+        && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.answeredCount <= data.totalQuestions
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClassSubmission(data, classId) {
+      return data.keys().hasAll(['classId', 'studentId', 'studentName', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentId', 'studentName', 'studentClassName', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && isValidClassCode(data.classId) && data.classId == classId
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && (!('studentClassName' in data) || (data.studentClassName is string && data.studentClassName.size() <= 40))
+        && isValidModuleKey(data.moduleKey)
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.answeredCount is number && data.answeredCount >= 0 && data.answeredCount <= 100
+        && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.answeredCount <= data.totalQuestions
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentScore(data) {
+      return data.keys().hasAll(['studentId', 'studentName', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'studentName', 'studentClassName', 'schoolName', 'joinedClassId', 'moduleKey', 'score', 'answeredCount', 'totalQuestions', 'completed', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && (!('studentClassName' in data) || (data.studentClassName is string && data.studentClassName.size() <= 40))
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120))
+        && (!('joinedClassId' in data) || (data.joinedClassId is string && data.joinedClassId.size() <= 20 && data.joinedClassId.matches('^[A-Z0-9_\\-]*$')))
+        && isValidModuleKey(data.moduleKey)
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.answeredCount is number && data.answeredCount >= 0 && data.answeredCount <= 100
+        && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.answeredCount <= data.totalQuestions
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherApproval(data, teacherId) {
+      return data.keys().hasAll(['teacherId', 'teacherName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['teacherId', 'teacherName', 'schoolName', 'createdAt', 'updatedAt'])
+        && isValidId(data.teacherId) && data.teacherId == teacherId
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 100
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII strictly isolated) ---
+    match /users/{userId} {
+      allow get: if isVerifiedSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedSignedIn() && (isAdmin() || existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'accountCategory', 'schoolName', 'className', 'joinedClassId', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedSignedIn() && isValidId(userId) && isAdmin();
+
+      // --- Subcollection: /users/{userId}/quiz_progress/{moduleKey} ---
+      match /quiz_progress/{moduleKey} {
+        allow get: if isVerifiedSignedIn() && isValidId(userId) && isValidModuleKey(moduleKey) && (isOwner(userId) || isAdmin());
+        allow list: if isVerifiedSignedIn() && (isAdmin() || (request.auth.uid == userId && existing().studentId == request.auth.uid));
+
+        allow create: if isVerifiedSignedIn()
+          && isValidId(userId)
+          && isValidModuleKey(moduleKey)
+          && isValidQuizProgress(incoming(), userId, moduleKey)
+          && (isOwner(userId) || isAdmin())
+          && incoming().studentId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedSignedIn()
+          && isValidId(userId)
+          && isValidModuleKey(moduleKey)
+          && isValidQuizProgress(incoming(), userId, moduleKey)
+          && incoming().studentId == existing().studentId
+          && incoming().moduleKey == existing().moduleKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'answeredCount', 'totalQuestions', 'completed', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedSignedIn() && isValidId(userId) && isValidModuleKey(moduleKey) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // --- Collection: /teachers/{teacherId} (Admin-approved teachers for global student spreadsheet) ---
+    match /teachers/{teacherId} {
+      allow get: if isVerifiedSignedIn() && isValidId(teacherId) && (request.auth.uid == teacherId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(teacherId)
+        && isValidTeacherApproval(incoming(), teacherId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(teacherId)
+        && isValidTeacherApproval(incoming(), teacherId)
+        && incoming().teacherId == existing().teacherId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(teacherId);
+    }
+
+    // --- Collection: /student_scores/{scoreId} (PII-free global student scores for Guru/Admin spreadsheet) ---
+    match /student_scores/{scoreId} {
+      allow get: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && (isTrustedGuru() || existing().studentId == request.auth.uid);
+
+      allow list: if isVerifiedSignedIn()
+        && (isTrustedGuru() || existing().studentId == request.auth.uid);
+
+      allow create: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && isValidStudentScore(incoming())
+        && incoming().studentId == request.auth.uid
+        && scoreId == request.auth.uid + '_' + incoming().moduleKey
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedSignedIn()
+        && isValidId(scoreId)
+        && isValidStudentScore(incoming())
+        && incoming().studentId == existing().studentId
+        && incoming().moduleKey == existing().moduleKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().studentId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'studentClassName', 'schoolName', 'joinedClassId', 'score', 'answeredCount', 'totalQuestions', 'completed', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(scoreId);
+    }
+
+    // --- Collection: /classes/{classId} ---
+    match /classes/{classId} {
+      allow get: if isVerifiedSignedIn() && isValidClassCode(classId);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || existing().teacherId == request.auth.uid);
+
+      allow create: if isVerifiedSignedIn()
+        && isValidClassCode(classId)
+        && isValidClassroom(incoming(), classId)
+        && incoming().teacherId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedSignedIn()
+        && isValidClassCode(classId)
+        && isValidClassroom(incoming(), classId)
+        && incoming().teacherId == existing().teacherId
+        && incoming().classCode == existing().classCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['className', 'schoolName', 'teacherName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedSignedIn() && isValidClassCode(classId) && (existing().teacherId == request.auth.uid || isAdmin());
+
+      // --- Subcollection: /classes/{classId}/submissions/{submissionId} ---
+      match /submissions/{submissionId} {
+        allow get: if isVerifiedSignedIn()
+          && isValidClassCode(classId)
+          && isValidId(submissionId)
+          && (
+            isAdmin()
+            || existing().studentId == request.auth.uid
+            || get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid
+          );
+
+        allow list: if isVerifiedSignedIn()
+          && (
+            isAdmin()
+            || existing().studentId == request.auth.uid
+            || get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid
+          );
+
+        allow create: if isVerifiedSignedIn()
+          && isValidClassCode(classId)
+          && isValidId(submissionId)
+          && isValidClassSubmission(incoming(), classId)
+          && incoming().studentId == request.auth.uid
+          && submissionId == request.auth.uid + '_' + incoming().moduleKey
+          && exists(/databases/$(database)/documents/classes/$(classId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedSignedIn()
+          && isValidClassCode(classId)
+          && isValidId(submissionId)
+          && isValidClassSubmission(incoming(), classId)
+          && incoming().classId == existing().classId
+          && incoming().studentId == existing().studentId
+          && incoming().moduleKey == existing().moduleKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              existing().studentId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'studentClassName', 'score', 'answeredCount', 'totalQuestions', 'completed', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerifiedSignedIn()
+          && isValidClassCode(classId)
+          && isValidId(submissionId)
+          && (
+            isAdmin()
+            || get(/databases/$(database)/documents/classes/$(classId)).data.teacherId == request.auth.uid
+          );
+      }
+    }
+  }
+}

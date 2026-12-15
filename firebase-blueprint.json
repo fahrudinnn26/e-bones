@@ -1,0 +1,404 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna terautentikasi untuk kategori akun Guru atau Siswa di E-bones.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID pengguna dari Firebase Authentication.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama lengkap Guru atau Siswa.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email akun Google pengguna.",
+          "maxLength": 254
+        },
+        "accountCategory": {
+          "type": "string",
+          "description": "Kategori akun yang dipilih pengguna (guru atau siswa).",
+          "enum": ["guru", "siswa"],
+          "maxLength": 20
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Nama sekolah SMP/MTs (opsional).",
+          "maxLength": 120
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas atau mata pelajaran (mis. VIII-A).",
+          "maxLength": 40
+        },
+        "joinedClassId": {
+          "type": "string",
+          "description": "Kode kelas yang diikuti siswa saat ini.",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan akun (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "accountCategory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Kelas pembelajaran IPA yang dibuat oleh Guru agar Siswa dapat bergabung menggunakan kode kelas.",
+      "type": "object",
+      "properties": {
+        "classCode": {
+          "type": "string",
+          "description": "Kode unik kelas huruf kapital dan angka (4-20 karakter).",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "className": {
+          "type": "string",
+          "description": "Nama kelas (mis. IPA Kelas VIII-A).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Nama sekolah penyelenggara.",
+          "maxLength": 120
+        },
+        "teacherId": {
+          "type": "string",
+          "description": "UID Guru pemilik kelas.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Nama lengkap Guru pengampu.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan kelas (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan kelas (server timestamp)."
+        }
+      },
+      "required": [
+        "classCode",
+        "className",
+        "teacherId",
+        "teacherName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizProgress": {
+      "title": "QuizProgress",
+      "description": "Progres dan skor evaluasi pribadi siswa/guru pada tiap modul atau ujian akhir.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "UID pengguna pemilik progres.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moduleKey": {
+          "type": "string",
+          "description": "Identitas modul kuis atau ujian akhir.",
+          "enum": ["modul1", "modul2", "modul3", "modul4", "modul5", "ujian_akhir"],
+          "maxLength": 20
+        },
+        "score": {
+          "type": "number",
+          "description": "Skor persentase 0 sampai 100."
+        },
+        "answeredCount": {
+          "type": "number",
+          "description": "Jumlah soal yang sudah dijawab."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total soal pada modul."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Status ketuntasan pengerjaan seluruh soal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan skor terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "studentId",
+        "moduleKey",
+        "score",
+        "answeredCount",
+        "totalQuestions",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassSubmission": {
+      "title": "ClassSubmission",
+      "description": "Rekap hasil pengerjaan kuis/ujian siswa yang tercatat di dalam kelas milik Guru.",
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "description": "Kode kelas tujuan.",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "UID siswa pengirim nilai.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama siswa yang tampil di rekap Guru.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "studentClassName": {
+          "type": "string",
+          "description": "Keterangan kelas siswa (mis. VIII-A).",
+          "maxLength": 40
+        },
+        "moduleKey": {
+          "type": "string",
+          "description": "Identitas modul kuis atau ujian akhir.",
+          "enum": ["modul1", "modul2", "modul3", "modul4", "modul5", "ujian_akhir"],
+          "maxLength": 20
+        },
+        "score": {
+          "type": "number",
+          "description": "Skor persentase 0 sampai 100."
+        },
+        "answeredCount": {
+          "type": "number",
+          "description": "Jumlah soal yang sudah dijawab."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total soal pada modul."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Status ketuntasan pengerjaan seluruh soal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan skor terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "classId",
+        "studentId",
+        "studentName",
+        "moduleKey",
+        "score",
+        "answeredCount",
+        "totalQuestions",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentScore": {
+      "title": "StudentScore",
+      "description": "Rekap skor seluruh siswa (tanpa PII email) untuk tabel spreadsheet Guru berwenang.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "UID siswa pengerja soal.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama siswa.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "studentClassName": {
+          "type": "string",
+          "description": "Kelas siswa (opsional).",
+          "maxLength": 40
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Asal sekolah siswa (opsional).",
+          "maxLength": 120
+        },
+        "joinedClassId": {
+          "type": "string",
+          "description": "Kode kelas jika siswa bergabung ke kelas.",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]*$"
+        },
+        "moduleKey": {
+          "type": "string",
+          "description": "Identitas modul kuis atau ujian akhir.",
+          "enum": ["modul1", "modul2", "modul3", "modul4", "modul5", "ujian_akhir"],
+          "maxLength": 20
+        },
+        "score": {
+          "type": "number",
+          "description": "Skor persentase 0 sampai 100."
+        },
+        "answeredCount": {
+          "type": "number",
+          "description": "Jumlah soal dijawab."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total soal pada modul."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Status ketuntasan pengerjaan soal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "moduleKey",
+        "score",
+        "answeredCount",
+        "totalQuestions",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherApproval": {
+      "title": "TeacherApproval",
+      "description": "Daftar UID Guru yang diberi izin oleh Admin untuk mengakses rekap seluruh siswa.",
+      "type": "object",
+      "properties": {
+        "teacherId": {
+          "type": "string",
+          "description": "UID Guru yang disetujui.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Nama Guru.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Nama sekolah (opsional).",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu persetujuan (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan (server timestamp)."
+        }
+      },
+      "required": [
+        "teacherId",
+        "teacherName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat pengguna Guru atau Siswa terautentikasi (PII terisolasi)."
+    },
+    "/users/{userId}/quiz_progress/{moduleKey}": {
+      "schema": { "$ref": "#/entities/QuizProgress" },
+      "description": "Progres dan skor evaluasi pribadi milik pengguna."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Daftar kelas IPA yang dikelola oleh Guru menggunakan kode kelas unik."
+    },
+    "/classes/{classId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ClassSubmission" },
+      "description": "Rekap nilai siswa yang terhubung dengan kelas milik Guru."
+    },
+    "/student_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/StudentScore" },
+      "description": "Rekap nilai seluruh siswa (tanpa PII email) untuk tabel spreadsheet Guru berwenang."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherApproval" },
+      "description": "Daftar Guru berwenang yang disetujui Admin untuk mengakses rekap seluruh siswa."
+    }
+  }
+}
